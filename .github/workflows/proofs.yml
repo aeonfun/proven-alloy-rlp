@@ -58,13 +58,18 @@ jobs:
           restore-keys: |
             lake-${{ runner.os }}-${{ env.CODE_VERIFICATION_REV }}-
 
+      # Upstream's memory policy: caps parallel Lean processes (4 in CI) and the
+      # per-process heap, so the runner is not starved for memory.
       - name: Build proofs (proof-only, committed exports)
         run: |
+          eval "$(./scripts/lean-mem-policy --env)"
+          echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS LEAN_MAX_MEM_MB=$LEAN_MAX_MEM_MB"
           ulimit -S -s 524288
           lake -d CaseStudies/AlloyRlp build
 
       - name: Strict axiom audit
         run: |
+          eval "$(./scripts/lean-mem-policy --env)"
           ulimit -S -s 524288
           ./scripts/axiom-audit --strict --timeout 3600 --batch \
             CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
