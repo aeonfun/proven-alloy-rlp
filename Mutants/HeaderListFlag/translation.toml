@@ -1,4 +1,4 @@
-crate_dir = "../../../../../../../../hunt/mutants2/HeaderListFlag/Implementation"
+crate_dir = "../../../../../../mutants2/HeaderListFlag/Implementation"
 crates = ["alloy-rlp-verified"]
 rustflags = ["--cfg", "header_only"]
 target = "aarch64-unknown-linux-musl"

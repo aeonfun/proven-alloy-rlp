@@ -1,14 +1,17 @@
 # Machine-code mutation checks
 
 The original dependency, wrapper, reviewed specifications, and existing proofs
-are unchanged. Two independent copies live outside this package:
+are unchanged. The two historical mutants are compiled from independent copies
+that live outside this package, in `mutants/` next to the `code-verification`
+checkout (see "Regenerate the exports" in the top-level README):
 
-* `$HOME/full/mutants/Erigon/alloy-rlp`: only the residual-byte rejection
-  in `decode_exact` was deleted from `crates/rlp/src/decode.rs`.
-* `$HOME/full/mutants/Besu/alloy-rlp`: only the explicit-low-single-byte
-  rejection was deleted from `Header::decode` in `crates/rlp/src/header.rs`.
+* `mutants/Erigon/alloy-rlp`: only the residual-byte rejection in `decode_exact`
+  was deleted from `crates/rlp/src/decode.rs` ([`Erigon.patch`](../pilot/mutants/Erigon.patch)).
+* `mutants/Besu/alloy-rlp`: only the explicit-low-single-byte rejection was
+  deleted from `Header::decode` in `crates/rlp/src/header.rs` ([`Besu.patch`](../pilot/mutants/Besu.patch)).
 
-Each sibling `Implementation/` is a copy of the original wrapper. Its Rust
+Each sibling `Implementation/` is a copy of the original wrapper
+([`pilot/mutants/<Name>/Implementation`](../pilot/mutants)). Its Rust
 sources are byte-identical; only the manifest's dependency path differs.
 The exporter uses pinned Rust 1.98.1, AArch64 musl, and the original deterministic
 code-generation flags. Besu retains the original `header_only` build mode.
@@ -45,17 +48,16 @@ in the exporter's generated module header does not supply such a witness.
 
 ## Reproduce
 
-From `cv/arm64-semantics`, with the two external copies still present:
+From `code-verification/arm64-semantics` (proof-only, against the committed exports):
 
 ```sh
-export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.cargo/bin:$PATH"
 ulimit -S -s 524288
-LEAN_NUM_THREADS=14 timeout 3600 lake -d CaseStudies/AlloyRlp build
-LEAN_NUM_THREADS=14 timeout 1200 ./scripts/axiom-audit --strict --batch \
+lake -d CaseStudies/AlloyRlp build
+./scripts/axiom-audit --strict --batch \
   CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
 ```
 
-Lake tracks the external wrapper/dependency inputs and both generated binary
+With `ALLOY_RLP_REGENERATE=true` and the two external copies present, Lake tracks the external wrapper/dependency inputs and both generated binary
 sidecars. `Erigon/translation.toml` and `Besu/translation.toml` can also be passed
 to `rust-obj2lean --check`, using the respective directory as `--out-dir`.
 
@@ -130,18 +132,18 @@ and check that spare capacity preserves the old element.
 
 ### Reproduce the additional campaign
 
-From this package directory (with the pinned upstream alloy-rlp checkout available):
+From this package directory, with the pinned `alloy-rlp` checkout next to
+`code-verification` (the default `--upstream`; the default `--work` is
+`mutants2/` next to it):
 
 ```sh
-python3 pilot/mutants2/prepare.py \
-  --upstream <path-to-alloy-rlp> \
-  --work <work-dir>
+python3 pilot/mutants2/prepare.py
 python3 pilot/mutants2/run.py export
 python3 pilot/mutants2/run.py check
 python3 pilot/mutants2/run.py test
 ulimit -S -s 524288
-ALLOY_RLP_PROOF_ONLY=true LEAN_NUM_THREADS=14 lake build
-LEAN_NUM_THREADS=14 ../../scripts/axiom-audit --strict --batch \
+lake build
+../../scripts/axiom-audit --strict --batch \
   CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
 ```
 
@@ -154,9 +156,9 @@ Rust 1.98.1 deterministic codegen flags. Logs/build products and Rust source cop
 stay under the selected work directory. The tracked `.patch` files document the
 source changes; no reviewed source, spec or existing proof is modified.
 
-`ALLOY_RLP_PROOF_ONLY=true` uses the tracked generated Lean modules and binary
+The default (proof-only) build uses the tracked generated Lean modules and binary
 sidecars without needing external Rust checkouts. Lake traces all 22 additional
-sidecars in this mode. In normal export mode it additionally tracks the prepared
+sidecars in this mode. With `ALLOY_RLP_REGENERATE=true` it additionally tracks the prepared
 wrapper/dependency sources and regenerates these exports alongside Erigon/Besu.
 The root command `lake build CaseStudies.AlloyRlp` is not a target in this engine
 checkout; the equivalent full package command is `lake -d CaseStudies/AlloyRlp build`

@@ -1,7 +1,10 @@
 from pathlib import Path
 import shutil, difflib, json, argparse, os
 import fixtures, vec, hashlib
-p=argparse.ArgumentParser();p.add_argument('--upstream',type=Path,default=Path('./alloy-rlp'));p.add_argument('--work',type=Path,default=Path('./mutants2-work'));p.add_argument('--package',type=Path,default=Path.cwd());a=p.parse_args()
+# Default layout (see README.md): alloy-rlp/ and mutants2/ sit next to the
+# code-verification checkout, i.e. four levels above this package.
+PKG=Path(__file__).resolve().parents[2]
+p=argparse.ArgumentParser();p.add_argument('--upstream',type=Path,default=PKG/'../../../../alloy-rlp');p.add_argument('--work',type=Path,default=PKG/'../../../../mutants2');p.add_argument('--package',type=Path,default=PKG);a=p.parse_args()
 P=a.package.resolve(); W=a.work.resolve(); U=a.upstream.resolve()
 baseline = json.loads((Path(__file__).parent/'baseline.json').read_text())
 for root, entries in [(U, baseline['upstream']), (P, baseline['package'])]:

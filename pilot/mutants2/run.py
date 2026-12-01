@@ -6,7 +6,7 @@ import argparse, concurrent.futures, json, os, subprocess, tomllib
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('action', choices=['export', 'check', 'test'])
 parser.add_argument('--package', type=Path, default=Path(__file__).resolve().parents[2])
-parser.add_argument('--logs', type=Path, default=Path('./mutants2-work'))
+parser.add_argument('--logs', type=Path, default=Path(__file__).resolve().parents[2]/'../../../../mutants2/logs')
 parser.add_argument('--jobs', type=int, default=4)
 parser.add_argument('--only', nargs='*')
 a = parser.parse_args()

@@ -1,4 +1,4 @@
-crate_dir = "../../../../../../../../hunt/mutants2/IntegerSingleByte/Implementation"
+crate_dir = "../../../../../../mutants2/IntegerSingleByte/Implementation"
 crates = ["alloy-rlp-verified"]
 target = "aarch64-unknown-linux-musl"
 obj_name = "integerSingleByte"

@@ -1,4 +1,4 @@
-crate_dir = "../../../../../../../../hunt/mutants2/EncodeListFlag/Implementation"
+crate_dir = "../../../../../../mutants2/EncodeListFlag/Implementation"
 crates = ["alloy-rlp-verified"]
 target = "aarch64-unknown-linux-musl"
 obj_name = "encodeListFlag"

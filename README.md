@@ -2,6 +2,7 @@
 
 <div align="center">
 
+[![proofs](https://github.com/aeonfun/proven-alloy-rlp/actions/workflows/proofs.yml/badge.svg)](https://github.com/aeonfun/proven-alloy-rlp/actions/workflows/proofs.yml)
 [![theorems](https://img.shields.io/badge/theorems-357%2F357%20clean-F4EFE1?style=flat-square&labelColor=0d0c0a)](#audit-results)
 [![mutants](https://img.shields.io/badge/mutants-298%2F298%20killed-F4EFE1?style=flat-square&labelColor=0d0c0a)](#defense-in-depth)
 [![allocator](https://img.shields.io/badge/allocator%20assumptions-0-F4EFE1?style=flat-square&labelColor=0d0c0a)](#what-is-proved)
@@ -94,7 +95,7 @@ Key scope limits:
 
 ## Verify it yourself
 
-You can re-typecheck every proof and run DeepMind's strict axiom and trust-closure audit locally against the committed machine-code exports:
+You can re-typecheck every proof and run DeepMind's strict axiom and trust-closure audit locally against the committed machine-code exports. You only need [elan](https://github.com/leanprover/elan) (it installs the pinned Lean `v4.34.0` toolchain on first build); no Rust or Zig toolchain is required.
 
 ```sh
 git clone https://github.com/google-deepmind/code-verification.git
@@ -103,13 +104,34 @@ git clone https://github.com/aeonfun/proven-alloy-rlp.git \
   code-verification/arm64-semantics/CaseStudies/AlloyRlp
 
 cd code-verification/arm64-semantics
-ALLOY_RLP_PROOF_ONLY=true lake -d CaseStudies/AlloyRlp build
 ulimit -S -s 524288
-./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Theorems
-./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Mutants
+lake -d CaseStudies/AlloyRlp build
+./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
 ```
 
-`ALLOY_RLP_PROOF_ONLY=true` builds and audits against the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports without needing the Rust/Zig cross-compile toolchain or external mutant workspaces. To regenerate exports from source, you also need Rust 1.98.1 (`aarch64-unknown-linux-musl`), Zig 0.16.0 (for the musl `mallocng` export), and a sibling `alloy-rlp` v0.3.17 checkout.
+The default build is proof-only: it checks the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports and never runs the exporter. The same two commands run in CI on every push ([`.github/workflows/proofs.yml`](.github/workflows/proofs.yml)).
+
+### Regenerate the exports (optional)
+
+To rebuild the machine code from source instead, set `ALLOY_RLP_REGENERATE=true`. This needs Rust 1.98.1 with the `aarch64-unknown-linux-musl` target, Zig 0.16.0 (musl `mallocng` export), `ld.lld` from the Rust toolchain, and the AArch64 binutils (`aarch64-linux-gnu-nm`, `aarch64-linux-gnu-ar`). Paths are relative, so the external sources must sit next to the `code-verification` checkout:
+
+```text
+workspace/
+  code-verification/              google-deepmind/code-verification @ b0f729a
+    arm64-semantics/CaseStudies/AlloyRlp/   this repo
+  alloy-rlp/                      alloy-rs/rlp @ v0.3.17 (09b1e5b)
+  mutants/{Erigon,Besu}/          pilot/mutants/<Name>/Implementation + alloy-rlp with <Name>.patch applied
+  mutants2/                       written by pilot/mutants2/prepare.py (22 more mutants)
+```
+
+```sh
+git clone --branch v0.3.17 https://github.com/alloy-rs/rlp.git alloy-rlp
+cd code-verification/arm64-semantics/CaseStudies/AlloyRlp
+python3 pilot/mutants2/prepare.py      # checks baseline hashes, then writes ../../../../mutants2
+ALLOY_RLP_REGENERATE=true lake build
+```
+
+[`Mutants/README.md`](Mutants/README.md) covers the mutant campaign and its native regression tests in detail.
 
 ---
 
@@ -128,6 +150,7 @@ Mutants/          24 compiled bug mutants and 298 kernel-checked spec-violation 
 Testing/          contract shape checks, aliasing/boundary witnesses, and native ARM64 ISA test adapter
 pilot/            mutant source patches, wrapper crates, and reproduction scripts (`mutants/`, `mutants2/`)
 scripts/          carried-placement mirroring helper
+.github/          CI: proof-only build + strict axiom audit
 ```
 
 ---

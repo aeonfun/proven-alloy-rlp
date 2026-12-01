@@ -181,15 +181,17 @@ require «arm64-testing» from "../../Arm64/Testing"
 
 target rustExports pkg : Array FilePath := Job.async do
   setTraceCaption "rustExports"
-  -- Proof-only checkouts retain the reviewed exports but need not contain the
-  -- external mutant Rust workspaces. Never run an exporter in this mode.
-  if (← IO.getEnv "ALLOY_RLP_PROOF_ONLY") == some "true" then
+  -- Default: proof-only. Build against the committed, reviewed exports; no Rust
+  -- toolchain or external mutant workspace is needed and no exporter runs.
+  -- Set ALLOY_RLP_REGENERATE=true to re-run rust-obj2lean from source
+  -- (see "Regenerate the exports" in README.md for the required layout).
+  if (← IO.getEnv "ALLOY_RLP_REGENERATE") != some "true" ||
+      (← IO.getEnv "ALLOY_RLP_PROOF_ONLY") == some "true" then
     let outputs := exportOutputs ++ ((#["Erigon", "Besu"] ++ additionalMutantNames).flatMap fun name =>
       #[s!"Mutants/{name}/Generated/{name}PlacedObj.lean",
         s!"Mutants/{name}/Generated/{name}PlacedObj.bin"])
     addTrace (← computeRelativeFilesTrace pkg.dir "reviewed exports" outputs)
     return outputs.map (fun p => pkg.dir / FilePath.mk p)
-  let (depTrace, outFiles) ← ensureRustExports pkg.dir exportTargetSpecs "rustExports" #["none"]
   -- Explicit view selection lets spec work preserve already audited exports.
   -- All sidecars remain traced below; omitted views must already exist.
   let selected ← IO.getEnv "ALLOY_RLP_EXPORT_TARGETS"

@@ -1,0 +1,4 @@
+# Machine-code exports produced by rust-obj2lean: collapse in diffs, skip in language stats.
+Generated/** linguist-generated=true
+Mutants/*/Generated/** linguist-generated=true
+*.bin binary
