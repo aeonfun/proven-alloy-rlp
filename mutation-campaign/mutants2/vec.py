@@ -1,16 +1,15 @@
-from pathlib import Path
-import shutil, re, difflib, json, os
+import shutil, re, difflib, os
 
 def generate(P, W, U):
     n='VecGrowthLoss';d=W/n;crate=d/'Implementation';(crate/'src').mkdir(parents=True,exist_ok=True)
     shutil.copytree(U,d/'alloy-rlp',ignore=shutil.ignore_patterns('.git','target'),dirs_exist_ok=True)
-    for f in ['Cargo.toml','Cargo.lock','rust-toolchain.toml']:shutil.copyfile(P/'pilot/mutants/Erigon/Implementation'/f,crate/f)
+    for f in ['Cargo.toml','Cargo.lock','rust-toolchain.toml']:shutil.copyfile(P/'mutation-campaign/mutants/Erigon/Implementation'/f,crate/f)
     # Same append ABI and function source, without unrelated System allocator exports.
     heap=(P/'Implementation/src/tier_b.rs').read_text();heap=re.search(r'#\[repr\(C\)\]\n#\[derive\(Debug, Default, PartialEq, Eq\)\]\npub struct HeapOut \{.*?\n\}',heap,re.S).group()
     (crate/'src/lib.rs').write_text('#![no_std]\nextern crate alloc as std;\npub mod tier_b {\n'+heap+'\n}\npub mod tier_c_heap;\n')
     shutil.copyfile(P/'Implementation/src/tier_c_heap.rs',crate/'src/tier_c_heap.rs')
     f=d/'alloy-rlp/crates/rlp/src/decode.rs';s=f.read_text();t=s.replace('        out.push(T::decode(&mut payload)?);','        if out.len() == out.capacity() { out.pop(); }\n        out.push(T::decode(&mut payload)?);',1);assert t!=s;f.write_text(t)
-    (P/'pilot/mutants2/VecGrowthLoss.patch').write_text(''.join(difflib.unified_diff(s.splitlines(True),t.splitlines(True),fromfile='a/alloy-rlp/crates/rlp/src/decode.rs',tofile='b/alloy-rlp/crates/rlp/src/decode.rs',n=0)))
+    (P/'mutation-campaign/mutants2/VecGrowthLoss.patch').write_text(''.join(difflib.unified_diff(s.splitlines(True),t.splitlines(True),fromfile='a/alloy-rlp/crates/rlp/src/decode.rs',tofile='b/alloy-rlp/crates/rlp/src/decode.rs',n=0)))
     out=P/'Mutants'/n;out.mkdir(exist_ok=True)
     config = f'''crate_dir = "{os.path.relpath(crate,out)}"
     crates = ["alloy-rlp-verified"]

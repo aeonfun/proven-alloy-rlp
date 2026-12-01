@@ -1,4 +1,4 @@
-crate_dir = "../../../../../../../../hunt/mutants2/EncodeNonminimal/Implementation"
+crate_dir = "../../../../../../mutants2/EncodeNonminimal/Implementation"
 crates = ["alloy-rlp-verified"]
 build_script = "build-memory.sh"
 c_objects = ["build/musl_memcpy.o"]

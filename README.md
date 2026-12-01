@@ -72,7 +72,7 @@ A machine-checked proof is only as trustworthy as its specification and CPU mode
 | Check | What was tested | Result |
 |---|---|---|
 | **Non-vacuity** ([`Theorems/NonVacuity*.lean`](Theorems/NonVacuity.lean)) | Concrete satisfying input, memory, and real `mallocngIface` witnesses for every authored public theorem | **85/85** non-vacuous |
-| **Compiled mutants** ([`Mutants/`](Mutants/), [`pilot/mutants2/`](pilot/mutants2/)) | 24 real bug classes (Erigon trailing bytes, Besu `0x81`, leading zeros, length wrap, integer overflow, list/string confusion, non-minimal encoders, lost `Vec` element, etc.) compiled to ARM64 | **24/24** provably violate the spec (298 theorems) |
+| **Compiled mutants** ([`Mutants/`](Mutants/), [`mutation-campaign/mutants2/`](mutation-campaign/mutants2/)) | 24 real bug classes (Erigon trailing bytes, Besu `0x81`, leading zeros, length wrap, integer overflow, list/string confusion, non-minimal encoders, lost `Vec` element, etc.) compiled to ARM64 | **24/24** provably violate the spec (298 theorems) |
 | **Cross-library fuzzing** | 61,140 decode inputs and 110,343 encode requests across 39 exports against our Lean spec models, `go-ethereum` v1.17.10, and `pyrlp` 5.0.0, plus **1.08 billion** coverage-guided ASan runs | **0** spec disagreements, **0** crashes, **0** accept/reject diffs |
 | **ARM64 model vs real silicon** ([`Testing/NativeIsa*.lean`](Testing/NativeIsa.lean)) | **2.46 million** random CPU states across all 4,233 distinct ARM64 instructions executed by the binaries (including the allocator) on native ARM64 hardware | **0** mismatches (only alignment-fault checks where the Lean model is stricter than hardware) |
 | **Spec reviews & strengthening** | Independent spec reviews + machine-checked "new implies old" lemmas ([`Theorems/SpecStrengthening*.lean`](Theorems/SpecStrengtheningTierB.lean)) | No spec contradicts RLP or `alloy-rlp`; all tightening changes verified monotonic |
@@ -94,7 +94,13 @@ Key scope limits:
 
 ## Verify it yourself
 
-You can re-typecheck every proof and run DeepMind's strict axiom and trust-closure audit locally against the committed machine-code exports:
+You can re-typecheck every proof and run DeepMind's strict axiom and trust-closure audit locally against the committed machine-code exports. You need [elan](https://github.com/leanprover/elan) (it installs the pinned Lean `v4.34.0` toolchain on first build), plus what DeepMind's engine needs to generate its own verified base libraries (musl, `mallocng`, Rust std): Rust 1.98.1 and `ld.lld`. Plan for 32 GB of RAM or more.
+
+```sh
+rustup toolchain install 1.98.1 --profile minimal \
+  --target aarch64-unknown-linux-musl,aarch64-unknown-linux-gnu --component rust-src,llvm-tools
+sudo apt install lld   # or your platform's LLVM linker
+```
 
 ```sh
 git clone https://github.com/google-deepmind/code-verification.git
@@ -103,13 +109,34 @@ git clone https://github.com/aeonfun/proven-alloy-rlp.git \
   code-verification/arm64-semantics/CaseStudies/AlloyRlp
 
 cd code-verification/arm64-semantics
-ALLOY_RLP_PROOF_ONLY=true lake -d CaseStudies/AlloyRlp build
 ulimit -S -s 524288
-./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Theorems
-./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Mutants
+lake -d CaseStudies/AlloyRlp build
+./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
 ```
 
-`ALLOY_RLP_PROOF_ONLY=true` builds and audits against the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports without needing the Rust/Zig cross-compile toolchain or external mutant workspaces. To regenerate exports from source, you also need Rust 1.98.1 (`aarch64-unknown-linux-musl`), Zig 0.16.0 (for the musl `mallocng` export), and a sibling `alloy-rlp` v0.3.17 checkout.
+The default build is proof-only for this package: it checks the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports and never re-exports `alloy-rlp` (no Zig, no `alloy-rlp` checkout, no mutant workspaces).
+
+### Regenerate the exports (optional)
+
+To rebuild this package's machine code from source instead, set `ALLOY_RLP_REGENERATE=true`. On top of the toolchain above this needs Zig 0.16.0 (musl `mallocng` export), `ld.lld` from the Rust toolchain, and the AArch64 binutils (`aarch64-linux-gnu-nm`, `aarch64-linux-gnu-ar`). Paths are relative, so the external sources must sit next to the `code-verification` checkout:
+
+```text
+workspace/
+  code-verification/              google-deepmind/code-verification @ b0f729a
+    arm64-semantics/CaseStudies/AlloyRlp/   this repo
+  alloy-rlp/                      alloy-rs/rlp @ v0.3.17 (09b1e5b)
+  mutants/{Erigon,Besu}/          mutation-campaign/mutants/<Name>/Implementation + alloy-rlp with <Name>.patch applied
+  mutants2/                       written by mutation-campaign/mutants2/prepare.py (22 more mutants)
+```
+
+```sh
+git clone --branch v0.3.17 https://github.com/alloy-rs/rlp.git alloy-rlp
+cd code-verification/arm64-semantics/CaseStudies/AlloyRlp
+python3 mutation-campaign/mutants2/prepare.py      # checks baseline hashes, then writes ../../../../mutants2
+ALLOY_RLP_REGENERATE=true lake build
+```
+
+[`Mutants/README.md`](Mutants/README.md) covers the mutant campaign and its native regression tests in detail.
 
 ---
 
@@ -126,7 +153,7 @@ Implementation/   Rust C-ABI wrapper crate over alloy-rlp v0.3.17 + native AArch
 Generated/        compiled AArch64 machine code exported to Lean by `rust-obj2lean` (5 build views)
 Mutants/          24 compiled bug mutants and 298 kernel-checked spec-violation proofs
 Testing/          contract shape checks, aliasing/boundary witnesses, and native ARM64 ISA test adapter
-pilot/            mutant source patches, wrapper crates, and reproduction scripts (`mutants/`, `mutants2/`)
+mutation-campaign/ mutant source patches, wrapper crates, and reproduction scripts (`mutants/`, `mutants2/`)
 scripts/          carried-placement mirroring helper
 ```
 
