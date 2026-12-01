@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/IntegerSingleByte/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "integerSingleByte"
+obj_file = "Generated/IntegerSingleByteObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.IntegerSingleByte"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Integer fast path accepts a noncanonical explicit low byte"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_u64"]

@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -133 +133 @@
+-                consumed: (len - slice.len()) as u64,
++                consumed: (len - slice.len() - value.len()) as u64,

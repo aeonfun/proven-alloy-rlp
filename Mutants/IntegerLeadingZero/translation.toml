@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/IntegerLeadingZero/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "integerLeadingZero"
+obj_file = "Generated/IntegerLeadingZeroObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.IntegerLeadingZero"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Integer fast path accepts a multi-byte leading zero"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_u64"]

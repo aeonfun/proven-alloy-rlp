@@ -1,0 +1,5 @@
+--- a/alloy-rlp/crates/rlp/src/header.rs
++++ b/alloy-rlp/crates/rlp/src/header.rs
+@@ -65 +65 @@
+-                    usize::try_from(len).map_err(|_| Error::Custom("Input too big"))?;
++                    (len as u8) as usize;

@@ -1,0 +1,229 @@
+module
+
+public import CaseStudies.AlloyRlp.Proofs.TierCHeapPlaced
+public import CaseStudies.AlloyRlp.Proofs.HeapVecU64FinishResume
+
+@[expose] public section
+namespace CaseStudies.AlloyRlp.Proofs
+open Arm64 Arm64.Obj ProofLib ProofLib.ProgramReflection ProofLib.GenPlacedFetches
+open VerifiedLibraries.Mallocng
+
+arm64_proof_prelude
+set_option maxHeartbeats 8000000
+set_option Elab.async false
+
+gen_block_fetches nested 7 alloyRlpTierCHeapMultiLib RlpTierCHeapPlaced 26 rebase rho sub [0 → 100]
+gen_block_fetches nested 8 alloyRlpTierCHeapMultiLib RlpTierCHeapPlaced 64 rebase rho sub [0 → 252]
+
+/- These proofs use the actual Tier C instruction bytes and relocation
+fetches. The distinct Tier C decoder wrapper calls decode_append; no
+whole-decoder code equality with Tier B is assumed. -/
+@[simp, arm64_norm, wp_norm] theorem tierCU64FinishGrow_address [RlpTierCHeapPlaced] (i : Nat) :
+    (alloyRlpTierCHeapMultiLib.blockPlacement nestedMpl i).ρ
+      "<alloc::raw_vec::RawVecInner>::finish_grow [local#1]" = nestedPl8.base := by
+  have hl : lookupBlockSym "<alloc::raw_vec::RawVecInner>::finish_grow [local#1]"
+      alloyRlpTierCHeapMultiLib.blocks = some (8, 0) := by decide
+  simp [MultiPlacedLib.blockPlacement, MultiPlacedLib.resolve, hl, nestedPl8]
+
+@[simp, arm64_norm, wp_norm] theorem tierCU64FinishGrow_call [RlpTierCHeapPlaced] :
+    nestedPl7.base + 56#64 +
+      (nestedPl7.ρ "<alloc::raw_vec::RawVecInner>::finish_grow [local#1]" -
+        nestedPl7.base - 56#64) = nestedPl8.base := by
+  have ha := tierCU64FinishGrow_address 7
+  change nestedPl7.ρ _ = _ at ha
+  rw [ha]
+  bv_arith
+
+
+/-- The real grow_one prologue, capacity selection and BL into finish_grow.
+The cutpoint is the actual callee entry, not an allocator hook. -/
+theorem tierCVecU64_grow_enter [RlpTierCHeapPlaced] (s0 : State)
+    (vec data : BitVec 64) (capacity : Nat) (hcap : capacity < 2^62)
+    (hpc : s0.pc = nestedPl7.base) (hrun : s0.status = .Running)
+    (hsp : s0.spAligned = true) (hx0 : s0.readReg64 .x0 = vec) :
+    SepWP (nestedPC7.rebase nestedPl7.base (fun _ => none)) nestedPl8.base s0
+      ((vec ↦₆₄ BitVec.ofNat 64 capacity) ∗ ((vec + 8#64) ↦₆₄ data) ∗
+        memRegion (s0.sp - 64#64) 64)
+      (sepPost (fun sf =>
+        sf.sp = s0.sp - 64#64 ∧ sf.readReg64 .fp = s0.sp - 32#64 ∧
+        sf.readReg64 .lr = nestedPl7.base + 60#64 ∧
+        sf.readReg64 .x0 = s0.sp - 56#64 ∧
+        sf.readReg64 .x1 = BitVec.ofNat 64 capacity ∧ sf.readReg64 .x2 = data ∧
+        sf.readReg64 .x3 = BitVec.ofNat 64 (max (2 * capacity) 4) ∧
+        sf.readReg64 .x4 = 8#64 ∧ sf.readReg64 .x5 = 8#64 ∧
+        sf.readReg64 .x19 = vec ∧
+        sf.readReg64 .x20 = BitVec.ofNat 64 (max (2 * capacity) 4) ∧
+        heapU8GrowStable s0 sf)
+        ((vec ↦₆₄ BitVec.ofNat 64 capacity) ∗ ((vec + 8#64) ↦₆₄ data) ∗
+          memRegion (s0.sp - 64#64) 32 ∗ heapU8GrowSaved (s0.sp - 64#64) s0)) := by
+  simp only [Reg.x0] at hx0
+  wp_conv_pre =>
+    rw [memRegion_split_sub s0.sp 64 32 32,
+      memRegion_split_sub s0.sp 32 8 24,
+      memRegion_split_sub s0.sp 24 8 16,
+      memRegion_split_sub s0.sp 16 8 8]
+  simp only [memRegion_eight, sepExists_sepConj_left, sepExists_sepConj_right]
+  repeat' (apply SepWP.exists_elim; intro)
+  by_cases hs : 2 * capacity ≤ 4
+  · have hmax : max (2 * capacity) 4 = 4 := Nat.max_eq_right hs
+    have hguard : (4#64).ult (BitVec.ofNat 64 capacity <<< 1) = false := by bv_arith
+    unfold heapU8GrowSaved heapU8GrowStable MallocngProcPreserved
+    rw [hmax]
+    wp_steps
+    wp_done
+  · have hmax : max (2 * capacity) 4 = 2 * capacity := Nat.max_eq_left (by omega)
+    have hguard : (4#64).ult (BitVec.ofNat 64 capacity <<< 1) = true := by bv_arith
+    have hdouble : BitVec.ofNat 64 capacity <<< 1 =
+        BitVec.ofNat 64 (2 * capacity) := by bv_arith
+    unfold heapU8GrowSaved heapU8GrowStable MallocngProcPreserved
+    rw [hmax]
+    wp_steps
+    wp_done
+
+/-- The real grow_one success continuation, after finish_grow returned a
+successful raw allocation result. This does not assert that allocation
+succeeds: that separate callee proof remains an obligation. -/
+theorem tierCVecU64_grow_return [RlpTierCHeapPlaced] (entry s0 : State)
+    (vec oldData data : BitVec 64) (capacity newCapacity : Nat)
+    (hpc : s0.pc = nestedPl7.base + 60#64) (hrun : s0.status = .Running)
+    (hsp : s0.spAligned = true)
+    (hx19 : s0.readReg64 .x19 = vec)
+    (hx20 : s0.readReg64 .x20 = BitVec.ofNat 64 newCapacity)
+    (hstable : heapU8GrowStable entry s0) :
+    SepWP (nestedPC7.rebase nestedPl7.base (fun _ => none)) (entry.readReg64 .lr) s0
+      ((vec ↦₆₄ BitVec.ofNat 64 capacity) ∗ ((vec + 8#64) ↦₆₄ oldData) ∗
+        memRegion s0.sp 8 ∗ ((s0.sp + 8#64) ↦₆₄ 0#64) ∗
+        ((s0.sp + 16#64) ↦₆₄ data) ∗
+        ((s0.sp + 24#64) ↦₆₄ BitVec.ofNat 64 (8 * newCapacity)) ∗
+        heapU8GrowSaved s0.sp entry)
+      (sepPost (fun sf =>
+        sf.sp = s0.sp + 64#64 ∧ CalleeSavedPreserved entry sf ∧
+          sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf)
+        ((vec ↦₆₄ BitVec.ofNat 64 newCapacity) ∗ ((vec + 8#64) ↦₆₄ data) ∗
+          memRegion s0.sp 64)) := by
+  simp only [Reg.x19, Reg.x20] at hx19 hx20
+  rcases hstable with ⟨h21, h22, h23, h24, h25, h26, h27, h28, hv, hproc⟩
+  unfold MallocngProcPreserved at hproc
+  rcases hproc with ⟨hfs, htrace, htp, hstart, horacle, hsym, hsignal⟩
+  unfold heapU8GrowSaved
+  wp_steps
+  unfold CalleeSavedPreserved MallocngProcPreserved
+  wp_done
+
+@[simp, arm64_norm, wp_norm] theorem tierCU64Finish_realloc_call [RlpTierCHeapPlaced] :
+    nestedPl8.base + 172#64 +
+      (nestedPl8.ρ "realloc" - nestedPl8.base - 172#64) = nestedMpl.base 30 := by
+  have hl : lookupBlockSym "realloc" alloyRlpTierCHeapMultiLib.blocks = some (30, 0) := by decide
+  have ha : nestedPl8.ρ "realloc" = nestedMpl.base 30 := by
+    simp [nestedPl8, MultiPlacedLib.blockPlacement, MultiPlacedLib.resolve, hl]
+  rw [ha]
+  bv_arith
+
+/-- The real width-eight finish_grow reaches stock realloc directly.
+Multiplication overflow and both high-alignment fallbacks are excluded by the
+proved request bounds and the actual element alignment, not allocator success. -/
+theorem tierCVecU64_finish_realloc_enter [RlpTierCHeapPlaced] (s0 : State)
+    (out data : BitVec 64) (oldCapacity capacity : Nat)
+    (hold : 0 < oldCapacity) (holdb : oldCapacity < 2^64)
+    (hpos : 0 < capacity) (hcap : capacity < 2^60)
+    (hpc : s0.pc = nestedPl8.base) (hrun : s0.status = .Running)
+    (hsp : s0.spAligned = true)
+    (hx0 : s0.readReg64 .x0 = out)
+    (hx1 : s0.readReg64 .x1 = BitVec.ofNat 64 oldCapacity)
+    (hx2 : s0.readReg64 .x2 = data)
+    (hx3 : s0.readReg64 .x3 = BitVec.ofNat 64 capacity)
+    (hx4 : s0.readReg64 .x4 = 8#64) (hx5 : s0.readReg64 .x5 = 8#64) :
+    SepWP (nestedPC8.rebase nestedPl8.base (fun _ => none)) (nestedMpl.base 30) s0
+      (memRegion out 24 ∗ memRegion (s0.sp - 48#64) 48)
+      (sepPost (fun sf =>
+        sf.sp = s0.sp - 48#64 ∧ sf.readReg64 .fp = s0.sp - 48#64 ∧
+        sf.readReg64 .lr = nestedPl8.base + 176#64 ∧
+        sf.readReg64 .x0 = data ∧ sf.readReg64 .x1 = BitVec.ofNat 64 (8 * capacity) ∧
+        sf.readReg64 .x19 = out ∧ sf.readReg64 .x20 = BitVec.ofNat 64 (8 * capacity) ∧
+        sf.readReg64 .x21 = 8#64 ∧ heapU64FinishStable s0 sf)
+        (memRegion out 24 ∗ heapU64FinishSaved (s0.sp - 48#64) s0)) := by
+  have hhigh : BitVec.truncate 64
+      ((8#128 * BitVec.zeroExtend 128 (BitVec.ofNat 64 capacity)) >>> 64) = 0#64 := by
+    bv_arith
+  have hmul : 8#64 * BitVec.ofNat 64 capacity = BitVec.ofNat 64 (8 * capacity) := by bv_arith
+  have hlimit : (BitVec.ofNat 64 (8 * capacity)).ule (9223372036854775800#64) = true := by bv_arith
+  have halign : (8#64).ule (BitVec.ofNat 64 (8 * capacity)) = true := by bv_arith
+  have hnz : BitVec.ofNat 64 oldCapacity ≠ 0#64 := by bv_arith
+  simp only [Reg.x0, Reg.x1, Reg.x2, Reg.x3, Reg.x4, Reg.x5] at hx0 hx1 hx2 hx3 hx4 hx5
+  wp_conv_pre =>
+    rw [memRegion_split_sub s0.sp 48 8 40, memRegion_split_sub s0.sp 40 8 32,
+      memRegion_split_sub s0.sp 32 8 24, memRegion_split_sub s0.sp 24 8 16,
+      memRegion_split_sub s0.sp 16 8 8]
+  simp only [memRegion_eight, sepExists_sepConj_left, sepExists_sepConj_right]
+  repeat' (apply SepWP.exists_elim; intro)
+  unfold heapU64FinishSaved heapU64FinishStable MallocngProcPreserved
+  wp_steps
+  wp_done
+
+/-- The first allocation follows the same checked size arithmetic to the real
+compiler-marker call. The allocator frame is untouched throughout this prefix. -/
+theorem tierCVecU64_finish_alloc_enter [RlpTierCHeapPlaced] (s0 : State)
+    (out : BitVec 64) (capacity : Nat) (hpos : 0 < capacity) (hcap : capacity < 2^60)
+    (hpc : s0.pc = nestedPl8.base) (hrun : s0.status = .Running)
+    (hsp : s0.spAligned = true)
+    (hx0 : s0.readReg64 .x0 = out) (hx1 : s0.readReg64 .x1 = 0#64)
+    (hx3 : s0.readReg64 .x3 = BitVec.ofNat 64 capacity)
+    (hx4 : s0.readReg64 .x4 = 8#64) (hx5 : s0.readReg64 .x5 = 8#64) :
+    SepWP (nestedPC8.rebase nestedPl8.base (fun _ => none)) (nestedPl8.base + 116#64) s0
+      (memRegion out 24 ∗ memRegion (s0.sp - 48#64) 48)
+      (sepPost (fun sf =>
+        sf.sp = s0.sp - 48#64 ∧ sf.readReg64 .fp = s0.sp - 48#64 ∧
+        sf.readReg64 .x19 = out ∧ sf.readReg64 .x20 = BitVec.ofNat 64 (8 * capacity) ∧
+        sf.readReg64 .x21 = 8#64 ∧ heapU64FinishStable s0 sf)
+        (memRegion out 24 ∗ heapU64FinishSaved (s0.sp - 48#64) s0)) := by
+  have hhigh : BitVec.truncate 64
+      ((8#128 * BitVec.zeroExtend 128 (BitVec.ofNat 64 capacity)) >>> 64) = 0#64 := by
+    bv_arith
+  have hmul : 8#64 * BitVec.ofNat 64 capacity = BitVec.ofNat 64 (8 * capacity) := by bv_arith
+  have hlimit : (BitVec.ofNat 64 (8 * capacity)).ule (9223372036854775800#64) = true := by bv_arith
+  have hnz : BitVec.ofNat 64 (8 * capacity) ≠ 0#64 := by bv_arith
+  simp only [Reg.x0, Reg.x1, Reg.x3, Reg.x4, Reg.x5] at hx0 hx1 hx3 hx4 hx5
+  wp_conv_pre =>
+    rw [memRegion_split_sub s0.sp 48 8 40, memRegion_split_sub s0.sp 40 8 32,
+      memRegion_split_sub s0.sp 32 8 24, memRegion_split_sub s0.sp 24 8 16,
+      memRegion_split_sub s0.sp 16 8 8]
+  simp only [memRegion_eight, sepExists_sepConj_left, sepExists_sepConj_right]
+  repeat' (apply SepWP.exists_elim; intro)
+  unfold heapU64FinishSaved heapU64FinishStable MallocngProcPreserved
+  wp_steps
+  wp_done
+
+/-- Both real allocator-return cutpoints write the successful result triple,
+restore all five saved registers and return through the 48-byte frame.
+Non-nullness will come from the allocator contract at composition time. -/
+theorem tierCVecU64_finish_ok [RlpTierCHeapPlaced] (entry s0 : State)
+    (out data request : BitVec 64) (viaMalloc : Bool) (hne : data ≠ 0#64)
+    (hpc : s0.pc = nestedPl8.base + (if viaMalloc then 200#64 else 176#64))
+    (hrun : s0.status = .Running) (hsp : s0.spAligned = true)
+    (hx0 : s0.readReg64 .x0 = data)
+    (hx19 : s0.readReg64 .x19 = out) (hx20 : s0.readReg64 .x20 = request)
+    (hstable : heapU64FinishStable entry s0) :
+    SepWP (nestedPC8.rebase nestedPl8.base (fun _ => none)) (entry.readReg64 .lr) s0
+      (memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+      (sepPost (fun sf =>
+        sf.sp = s0.sp + 48#64 ∧ CalleeSavedPreserved entry sf ∧
+          sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf)
+        ((out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ data) ∗
+          ((out + 16#64) ↦₆₄ request) ∗ memRegion s0.sp 48)) := by
+  have hbeq : (data == 0#64) = false := beq_false_of_ne hne
+  simp only [Reg.x0, Reg.x19, Reg.x20] at hx0 hx19 hx20
+  rcases hstable with ⟨h22, h23, h24, h25, h26, h27, h28, hv, hproc⟩
+  unfold MallocngProcPreserved at hproc
+  rcases hproc with ⟨hfs, htrace, htp, hstart, horacle, hsym, hsignal⟩
+  wp_conv_pre =>
+    rw [memRegion_split out 8 16 (by decide),
+      memRegion_split (out + 8#64) 8 8 (by decide)]
+  simp only [memRegion_eight, sepExists_sepConj_left, sepExists_sepConj_right]
+  repeat' (apply SepWP.exists_elim; intro)
+  unfold heapU64FinishSaved
+  cases viaMalloc <;> simp only [Bool.false_eq_true, ↓reduceIte] at hpc <;> wp_steps
+  all_goals
+    unfold CalleeSavedPreserved MallocngProcPreserved
+    wp_done
+
+end CaseStudies.AlloyRlp.Proofs

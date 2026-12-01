@@ -1,0 +1,56 @@
+crates = ["alloy-rlp-verified", "alloy-rlp", "bytes"]
+build_script = "build-memory.sh"
+c_objects = ["build/musl_memcpy.o"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "alloyRlp"
+obj_file = "Generated/AlloyRlpObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp"
+hashed_inputs = [
+  "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "build-memory.sh",
+  "../../../../../alloy-rlp/Cargo.toml",
+  "../../../../../alloy-rlp/crates/rlp/Cargo.toml",
+  "../../../../../alloy-rlp/crates/rlp/src/lib.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/header.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/error.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/decode.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/encode.rs",
+]
+title = "alloy-rlp v0.3.17 Tier A exports, Rust 1.98.1 AArch64 musl"
+
+[[sysroot_objects]]
+crate = "core"
+roots = ["core::str::converts::from_utf8"]
+
+[placed]
+placed_only = true
+multi = true
+exports = [
+  "rlp_header_decode",
+  "rlp_header_decode_bytes_string",
+  "rlp_header_decode_bytes_list",
+  "rlp_header_decode_str",
+  "rlp_decode_bool",
+  "rlp_decode_u8",
+  "rlp_decode_u16",
+  "rlp_decode_u32",
+  "rlp_decode_u64",
+  "rlp_decode_u128",
+  "rlp_decode_array20",
+  "rlp_decode_array32",
+  "rlp_decode_exact_u64",
+  "rlp_decode_exact_array32",
+  "rlp_header_encode",
+  "rlp_header_length",
+  "rlp_encode_bool",
+  "rlp_length_bool",
+  "rlp_encode_u64",
+  "rlp_length_u64",
+  "rlp_encode_u128",
+  "rlp_length_u128",
+  "rlp_encode_bytes",
+  "rlp_length_bytes",
+  "rlp_encode_array32",
+  "rlp_length_array32",
+  "rlp_list_length_u64",
+  "rlp_encode_list_u64"
+]

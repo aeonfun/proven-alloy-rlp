@@ -1,0 +1,5 @@
+--- a/alloy-rlp/crates/rlp/src/header.rs
++++ b/alloy-rlp/crates/rlp/src/header.rs
+@@ -66 +66 @@
+-                if payload_length < 56 {
++                if false {

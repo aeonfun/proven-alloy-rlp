@@ -1,0 +1,68 @@
+crates = ["alloy-rlp-verified", "alloy-rlp", "bytes"]
+rustflags = ["--cfg", "tier_b"]
+build_script = "build-heap.sh"
+c_objects = ["build/musl_heap.o", "build/rust_alloc_shim.o"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "alloyRlpHeap"
+obj_file = "Generated/AlloyRlpHeapObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp"
+hashed_inputs = [
+  "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "src/tier_b.rs",
+  "build-heap.sh", "common_bss.s",
+  "../../../../../alloy-rlp/Cargo.toml",
+  "../../../../../alloy-rlp/crates/rlp/Cargo.toml",
+  "../../../../../alloy-rlp/crates/rlp/src/lib.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/header.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/error.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/decode.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/encode.rs",
+]
+title = "alloy-rlp v0.3.17 Tier B exports, Rust 1.98.1 AArch64 stock musl mallocng"
+
+[[sysroot_objects]]
+crate = "core"
+roots = ["core::str::converts::from_utf8"]
+
+[[sysroot_objects]]
+crate = "alloc"
+roots = [
+  "<alloc::raw_vec::RawVec<u8>>::grow_one",
+  "alloc::raw_vec::handle_error",
+  "alloc::alloc::handle_alloc_error",
+]
+
+[[sysroot_objects]]
+crate = "std"
+roots = ["std::sys::alloc::realloc_fallback"]
+
+[[sysroot_objects]]
+crate = "compiler_builtins"
+name = "atomic_cas"
+roots = ["__aarch64_cas8_acq_rel"]
+
+[[sysroot_objects]]
+crate = "compiler_builtins"
+name = "atomic_add_rel"
+roots = ["__aarch64_ldadd8_rel"]
+
+[[sysroot_objects]]
+crate = "compiler_builtins"
+name = "atomic_add_relax"
+roots = ["__aarch64_ldadd8_relax"]
+
+[[sysroot_objects]]
+crate = "compiler_builtins"
+name = "atomic_feature"
+roots = ["__aarch64_have_lse_atomics"]
+
+[placed]
+placed_only = true
+multi = true
+exports = [
+  "rlp_decode_vec_u8",
+  "rlp_decode_bytes",
+  "rlp_decode_string",
+  "rlp_decode_vec_u64",
+  "rlp_encode_u64_vec",
+  "rlp_encode_bytes_vec",
+]

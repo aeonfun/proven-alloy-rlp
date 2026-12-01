@@ -1,0 +1,5 @@
+--- a/alloy-rlp/crates/rlp/src/decode.rs
++++ b/alloy-rlp/crates/rlp/src/decode.rs
+@@ -142 +142 @@
+-                                    <$t>::from_be_bytes(word) >> (<$t>::BITS as usize - 8 * len)
++                                    <$t>::from_le_bytes(word) >> (<$t>::BITS as usize - 8 * len)

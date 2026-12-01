@@ -1,0 +1,260 @@
+module
+
+public import CaseStudies.AlloyRlp.Proofs.HeapVecU64GrowthPure
+
+@[expose] public section
+namespace CaseStudies.AlloyRlp.Proofs
+open Arm64 Arm64.Obj ProofLib VerifiedLibraries.Mallocng
+
+arm64_proof_prelude
+set_option maxHeartbeats 8000000
+set_option Elab.async false
+
+/-- Actual result stores and frame restoration preserve the VM state used
+by the allocator post-environment and call accounting. -/
+theorem heapVecU64_finish_ok_preserved [RlpHeapPlaced] (entry s0 : State)
+    (out data request : BitVec 64) (viaMalloc : Bool) (hne : data ≠ 0#64)
+    (hpc : s0.pc = heapPl8.base + (if viaMalloc then 200#64 else 176#64))
+    (hrun : s0.status = .Running) (hsp : s0.spAligned = true)
+    (hx0 : s0.readReg64 .x0 = data)
+    (hx19 : s0.readReg64 .x19 = out) (hx20 : s0.readReg64 .x20 = request)
+    (hstable : heapU64FinishStable entry s0) :
+    SepWP (heapPC8.rebase heapPl8.base (fun _ => none)) (entry.readReg64 .lr) s0
+      (memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+      (fun sf Q => ProofLib.NonSyscallPreserved s0 sf ∧
+        sepPost (fun sf =>
+        sf.sp = s0.sp + 48#64 ∧ CalleeSavedPreserved entry sf ∧
+          sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf)
+        ((out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ data) ∗
+          ((out + 16#64) ↦₆₄ request) ∗ memRegion s0.sp 48) sf Q) := by
+  apply SepWP.lift_noSyscalls
+    (by intro pc; exact PlacedLib.externAt?_program_rebase_none _ _ _ _)
+  exact heapVecU64_pure_finish_ok entry s0 out data request viaMalloc hne
+    hpc hrun hsp hx0 hx19 hx20 hstable
+
+theorem heapVecU64_malloc_finish_return [RlpHeapPlaced] {J : MallocngIface}
+    (hAlloc : AllocatorContract J heapMpl) (γ : GhostName)
+    (entry s0 : State) (out req tp brkStart : BitVec 64) (b : MallocngBudget)
+    (ivs : List (BitVec 64 × Nat))
+    (hreq : req.toNat ≤ MallocngMaxAllocSize)
+    (hpc : s0.pc = heapMpl.base 44) (hrun : s0.status = .Running)
+    (hsp : s0.spAligned = true) (hx0 : s0.readReg64 .x0 = req)
+    (hx19 : s0.readReg64 .x19 = out) (hx20 : s0.readReg64 .x20 = req)
+    (hlr : s0.readReg64 .lr = heapPl8.base + 200#64)
+    (hstable : heapU64FinishStable entry s0)
+    (hcl : alloyRlpHeapMultiLib.CodeLoaded heapMpl s0.mem) :
+    let A := mallocngAddrsOfPlacement (heapAllocatorSparsePlacement heapMpl)
+    SepWP (heapPC8.rebase heapPl8.base (fun _ => none)) (entry.readReg64 .lr) s0
+      ((MallocngEnv J γ A tp brkStart b ivs s0 ∗ stackFrameAt s0.sp mallocngStackBytes) ∗
+        memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+      (fun sf Q =>
+        sf.sp = s0.sp + 48#64 ∧ CalleeSavedPreserved entry sf ∧
+        sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf ∧
+        ∃ data : BitVec 64, data ≠ 0#64 ∧ 16 ∣ data.toNat ∧
+          data.toNat + req.toNat < 2^64 ∧
+          MallocngCallAccounting 16 (MallocngStepBound req.toNat b.peakCount) s0 sf ∧
+          (Q ⊢
+            ((out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ data) ∗
+              ((out + 16#64) ↦₆₄ req) ∗ memRegion s0.sp 48) ∗
+            (J.Block γ data req.toNat ∗ memRegion data req.toNat) ∗
+            MallocngPostEnv J γ A tp brkStart (mallocngAllocBudget true req.toNat b) ivs s0 sf ∗
+            stackFrameAt s0.sp mallocngStackBytes))
+      (fun sf => ⌜MallocngOomCond Syscall.standard req.toNat b.peakCount s0 sf⌝) := by
+  dsimp only
+  apply MultiPlacedLib.seq_codeLoaded (mid := s0.readReg64 .lr) hcl
+  have hcall := heapVecU8_malloc_cross hAlloc γ
+    (heapPC8.rebase heapPl8.base (fun _ => none))
+    (by intro pc; exact PlacedLib.externAt?_program_rebase_none _ _ _ _) rfl
+  refine SepWP.call_subroutine_frame hcall
+    (x := (req, s0.sp, tp, brkStart, b, ivs))
+    (F := memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+    hpc hrun hsp rfl ?_ ?_ ?_ ?_ ?_
+  · intro R hm
+    simpa [MultiPlacedLib.withCodeLoaded, allocatorMallocSpec, hcl, hx0,
+      Arm64.CType.SizeT, Arm64.CType.SemType.valWf, sepConj_assoc] using hm
+  · intro R sf hs hm
+    simp [MultiPlacedLib.withCodeLoaded, allocatorMallocSpec] at hm
+  · intro R code sf hs hm
+    simp [MultiPlacedLib.withCodeLoaded, allocatorMallocSpec] at hm
+  · intro sm hpcm hrunm hspm hcsm
+    simp only [MultiPlacedLib.withCodeLoaded]
+    rw [heapVecU8_malloc_post _ _ _ _ _ _ _ _ _ _ _ _ _ hreq]
+    simp only [sepConj_assoc]
+    apply SepWP.pure_elim
+    rintro ⟨⟨hne, halign, hwrap⟩, haccount⟩
+    apply SepWP.done hpcm hrunm
+    intro hclm
+    have hstablem := heapU64FinishStable_trans hstable
+      (heapU64FinishStable_of_calleeSaved hcsm haccount.1)
+    have hspal : sm.spAligned = true := by simpa only [State.spAligned, hspm] using hsp
+    have h19 : sm.readReg64 .x19 = out := hcsm.1.trans hx19
+    have h20 : sm.readReg64 .x20 = req := hcsm.2.1.trans hx20
+    apply MultiPlacedLib.sepWP_of_other_block (j := 8) (by decide) hclm
+    have hepi := heapVecU64_finish_ok_preserved entry sm out (sm.readReg64 .x0)
+      req true hne (hpcm.trans hlr) hrunm hspal rfl h19 h20 hstablem
+    have hepi' : SepWP _ _ _ _
+        (sepPost (fun sf => ProofLib.NonSyscallPreserved sm sf ∧
+          sf.sp = sm.sp + 48#64 ∧ CalleeSavedPreserved entry sf ∧
+          sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf)
+          ((out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ sm.readReg64 .x0) ∗
+            ((out + 16#64) ↦₆₄ req) ∗ memRegion sm.sp 48)) :=
+      SepWP.mono hepi (fun _ _ _ _ hp => ⟨⟨hp.1, hp.2.1⟩, hp.2.2⟩)
+    refine SepWP.mono (SepWP.weaken_pre ?_
+      (SepWP.frame_sepPost hepi'
+        (F := (J.Block γ (sm.readReg64 .x0) req.toNat ∗
+          memRegion (sm.readReg64 .x0) req.toNat) ∗
+          MallocngPostEnv J γ
+            (mallocngAddrsOfPlacement (heapAllocatorSparsePlacement heapMpl))
+            tp brkStart (mallocngAllocBudget true req.toNat b) ivs s0 sm ∗
+          stackFrameAt s0.sp mallocngStackBytes))) ?_ (by wp_close_oom_default)
+    · rw [hspm]
+      sep_entail
+    · intro sf Pf hpcf hrunf hpost
+      rcases hpost with ⟨⟨hvm, hspf, hcsf, hlrf, hprocf⟩, hQ⟩
+      have htail : MallocngProcPreserved sm sf := by
+        have hprocm : MallocngProcPreserved entry sm := by
+          rcases hstablem with ⟨_, _, _, _, _, _, _, _, hp⟩
+          exact hp
+        unfold MallocngProcPreserved at *
+        simp_all
+      refine ⟨hspm ▸ hspf, hcsf, hlrf, hprocf, sm.readReg64 .x0,
+        hne, halign, hwrap,
+        heapVecU8_callAccounting_resume haccount htail hvm.2.1, ?_⟩
+      simp only [hspm] at hQ
+      have henv := heapVecU8_postEnv_resume J γ
+        (mallocngAddrsOfPlacement (heapAllocatorSparsePlacement heapMpl))
+        tp brkStart (mallocngAllocBudget true req.toNat b) ivs s0 sm sf
+        htail hvm.2.2.1 hvm.2.1
+      have hout := sepConj_mono_right
+        (P := (out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ sm.readReg64 .x0) ∗
+          ((out + 16#64) ↦₆₄ req) ∗ memRegion s0.sp 48)
+        (sepConj_mono_right
+          (P := J.Block γ (sm.readReg64 .x0) req.toNat ∗ memRegion (sm.readReg64 .x0) req.toNat)
+          (sepConj_mono_left (Q := stackFrameAt s0.sp mallocngStackBytes) henv))
+      exact Entails.trans hQ (by simpa only [sepConj_assoc] using hout)
+  · intro R sf hs hm
+    exact Satisfies.drop_mid (F := memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+      (by simpa [MultiPlacedLib.withCodeLoaded, allocatorMallocSpec, hreq,
+        sepConj_assoc] using hm)
+
+/-- The repeated-growth twin: the actual realloc entry consumes the old
+partly initialized block, and finish-grow returns the new block and preserved
+prefix. Accounting includes the upstream alignment allowance even for u8. -/
+theorem heapVecU64_realloc_finish_return [RlpHeapPlaced] {J : MallocngIface}
+    (hAlloc : AllocatorContract J heapMpl) (γ : GhostName)
+    (entry s0 : State) (out oldData req tp brkStart : BitVec 64)
+    (capacity : Nat) (oldBs : List (BitVec 8)) (b : MallocngBudget)
+    (ivs : List (BitVec 64 × Nat))
+    (hreq : req.toNat ≤ MallocngMaxAllocSize)
+    (hpc : s0.pc = heapMpl.base 52) (hrun : s0.status = .Running)
+    (hsp : s0.spAligned = true) (hx0 : s0.readReg64 .x0 = oldData)
+    (hx1 : s0.readReg64 .x1 = req)
+    (hx19 : s0.readReg64 .x19 = out) (hx20 : s0.readReg64 .x20 = req)
+    (hlr : s0.readReg64 .lr = heapPl8.base + 176#64)
+    (hstable : heapU64FinishStable entry s0)
+    (hcl : alloyRlpHeapMultiLib.CodeLoaded heapMpl s0.mem) :
+    let A := mallocngAddrsOfPlacement (heapAllocatorSparsePlacement heapMpl)
+    let kept := oldBs.take req.toNat
+    SepWP (heapPC8.rebase heapPl8.base (fun _ => none)) (entry.readReg64 .lr) s0
+      ((⌜(MallocngInitBlock J γ).pureWf oldData (capacity, oldBs)⌝ ∗
+        (MallocngInitBlock J γ).interp oldData (capacity, oldBs) ∗
+        MallocngEnv J γ A tp brkStart b ivs s0 ∗ stackFrameAt s0.sp mallocngStackBytes) ∗
+        memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+      (fun sf Q =>
+        sf.sp = s0.sp + 48#64 ∧ CalleeSavedPreserved entry sf ∧
+        sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf ∧
+        ∃ data : BitVec 64, data ≠ 0#64 ∧ 16 ∣ data.toNat ∧
+          data.toNat + req.toNat < 2^64 ∧ kept.length ≤ req.toNat ∧
+          MallocngCallAccounting 16
+            (MallocngStepBound (req.toNat + MaxAlignedAllocAlign) b.peakCount) s0 sf ∧
+          (Q ⊢
+            ((out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ data) ∗
+              ((out + 16#64) ↦₆₄ req) ∗ memRegion s0.sp 48) ∗
+            (MallocngInitBlock J γ).interp data (req.toNat, kept) ∗
+            MallocngPostEnv J γ A tp brkStart
+              (mallocngReallocBudget true (some (capacity, oldBs)) req.toNat b) ivs s0 sf ∗
+            stackFrameAt s0.sp mallocngStackBytes))
+      (fun sf =>
+        ⌜MallocngOomCond Syscall.standard (req.toNat + MaxAlignedAllocAlign)
+          b.peakCount s0 sf⌝) := by
+  dsimp only
+  apply MultiPlacedLib.seq_codeLoaded (mid := s0.readReg64 .lr) hcl
+  have hcall := heapVecU8_realloc_cross hAlloc γ
+    (heapPC8.rebase heapPl8.base (fun _ => none))
+    (by intro pc; exact PlacedLib.externAt?_program_rebase_none _ _ _ _) rfl
+  refine SepWP.call_subroutine_frame hcall
+    (x := (oldData, req, s0.sp, some (capacity, oldBs), tp, brkStart, b, ivs))
+    (F := memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+    hpc hrun hsp rfl ?_ ?_ ?_ ?_ ?_
+  · intro R hm
+    simpa [MultiPlacedLib.withCodeLoaded, allocatorReallocSpec, hcl, hx0, hx1,
+      Arm64.CType.SizeT, Arm64.CType.SemType.valWf,
+      Arm64.CType.OptOwn, Arm64.CType.CondOwn, sepConj_assoc] using hm
+  · intro R sf hs hm
+    simp [MultiPlacedLib.withCodeLoaded, allocatorReallocSpec] at hm
+  · intro R code sf hs hm
+    simp [MultiPlacedLib.withCodeLoaded, allocatorReallocSpec] at hm
+  · intro sm hpcm hrunm hspm hcsm
+    simp only [MultiPlacedLib.withCodeLoaded]
+    rw [heapVecU8_realloc_post _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hreq]
+    simp only [sepConj_assoc, Option.map_some, Option.getD_some]
+    apply SepWP.pure_elim
+    rintro ⟨⟨hne, halign, hwrap, hkept⟩, haccount⟩
+    apply SepWP.done hpcm hrunm
+    intro hclm
+    have hstablem := heapU64FinishStable_trans hstable
+      (heapU64FinishStable_of_calleeSaved hcsm haccount.1)
+    have hspal : sm.spAligned = true := by simpa only [State.spAligned, hspm] using hsp
+    have h19 : sm.readReg64 .x19 = out := hcsm.1.trans hx19
+    have h20 : sm.readReg64 .x20 = req := hcsm.2.1.trans hx20
+    apply MultiPlacedLib.sepWP_of_other_block (j := 8) (by decide) hclm
+    have hepi := heapVecU64_finish_ok_preserved entry sm out (sm.readReg64 .x0)
+      req false hne (hpcm.trans hlr) hrunm hspal rfl h19 h20 hstablem
+    have hepi' : SepWP _ _ _ _
+        (sepPost (fun sf => ProofLib.NonSyscallPreserved sm sf ∧
+          sf.sp = sm.sp + 48#64 ∧ CalleeSavedPreserved entry sf ∧
+          sf.readReg64 .lr = entry.readReg64 .lr ∧ MallocngProcPreserved entry sf)
+          ((out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ sm.readReg64 .x0) ∗
+            ((out + 16#64) ↦₆₄ req) ∗ memRegion sm.sp 48)) :=
+      SepWP.mono hepi (fun _ _ _ _ hp => ⟨⟨hp.1, hp.2.1⟩, hp.2.2⟩)
+    refine SepWP.mono (SepWP.weaken_pre ?_
+      (SepWP.frame_sepPost hepi'
+        (F := (MallocngInitBlock J γ).interp (sm.readReg64 .x0)
+          (req.toNat, oldBs.take req.toNat) ∗
+          MallocngPostEnv J γ
+            (mallocngAddrsOfPlacement (heapAllocatorSparsePlacement heapMpl))
+            tp brkStart (mallocngReallocBudget true (some (capacity, oldBs)) req.toNat b)
+            ivs s0 sm ∗ stackFrameAt s0.sp mallocngStackBytes))) ?_ (by wp_close_oom_default)
+    · rw [hspm]
+      dsimp only [MallocngInitBlock]
+      sep_entail
+    · intro sf Pf hpcf hrunf hpost
+      rcases hpost with ⟨⟨hvm, hspf, hcsf, hlrf, hprocf⟩, hQ⟩
+      have htail : MallocngProcPreserved sm sf := by
+        have hprocm : MallocngProcPreserved entry sm := by
+          rcases hstablem with ⟨_, _, _, _, _, _, _, _, hp⟩
+          exact hp
+        unfold MallocngProcPreserved at *
+        simp_all
+      refine ⟨hspm ▸ hspf, hcsf, hlrf, hprocf, sm.readReg64 .x0,
+        hne, halign, hwrap, hkept,
+        heapVecU8_callAccounting_resume haccount htail hvm.2.1, ?_⟩
+      simp only [hspm] at hQ
+      have henv := heapVecU8_postEnv_resume J γ
+        (mallocngAddrsOfPlacement (heapAllocatorSparsePlacement heapMpl))
+        tp brkStart (mallocngReallocBudget true (some (capacity, oldBs)) req.toNat b)
+        ivs s0 sm sf htail hvm.2.2.1 hvm.2.1
+      have hout := sepConj_mono_right
+        (P := (out ↦₆₄ 0#64) ∗ ((out + 8#64) ↦₆₄ sm.readReg64 .x0) ∗
+          ((out + 16#64) ↦₆₄ req) ∗ memRegion s0.sp 48)
+        (sepConj_mono_right
+          (P := (MallocngInitBlock J γ).interp (sm.readReg64 .x0)
+            (req.toNat, oldBs.take req.toNat))
+          (sepConj_mono_left (Q := stackFrameAt s0.sp mallocngStackBytes) henv))
+      exact Entails.trans hQ (by simpa only [sepConj_assoc] using hout)
+  · intro R sf hs hm
+    exact Satisfies.drop_mid (F := memRegion out 24 ∗ heapU64FinishSaved s0.sp entry)
+      (by simpa [MultiPlacedLib.withCodeLoaded, allocatorReallocSpec, hreq,
+        sepConj_assoc] using hm)
+
+end CaseStudies.AlloyRlp.Proofs

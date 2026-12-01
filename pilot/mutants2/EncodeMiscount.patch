@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -313 +313 @@
+-        cap - slice.len()
++        cap - slice.len() + 1

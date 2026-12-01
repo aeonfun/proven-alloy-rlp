@@ -1,0 +1,5 @@
+--- a/alloy-rlp/crates/rlp/src/header.rs
++++ b/alloy-rlp/crates/rlp/src/header.rs
+@@ -78 +78 @@
+-        if buf.remaining() < payload_length {
++        if false {

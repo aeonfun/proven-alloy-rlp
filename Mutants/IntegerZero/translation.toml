@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/IntegerZero/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "integerZero"
+obj_file = "Generated/IntegerZeroObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.IntegerZero"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Accept literal 00 as integer zero instead of requiring 80"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_u64"]

@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -284 +284 @@
+-    array_decoder!(rlp_decode_exact_array32, 32, true);
++    array_decoder!(rlp_decode_exact_array32, 32, false);

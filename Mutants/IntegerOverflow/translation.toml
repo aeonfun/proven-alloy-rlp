@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/IntegerOverflow/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "integerOverflow"
+obj_file = "Generated/IntegerOverflowObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.IntegerOverflow"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Use wrong integer width, accepting a nine-byte u64"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_u64"]

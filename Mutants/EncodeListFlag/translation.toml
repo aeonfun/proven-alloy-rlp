@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/EncodeListFlag/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "encodeListFlag"
+obj_file = "Generated/EncodeListFlagObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.EncodeListFlag"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Header encoder ignores requested list flag"
+
+[placed]
+placed_only = true
+exports = ["rlp_header_encode"]

@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -36 +36 @@
+-            (len - slice.len()) as u64,
++            (len - slice.len() + 1) as u64,

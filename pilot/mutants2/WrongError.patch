@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -43 +43 @@
+-                Error::LeadingZero => 3,
++                Error::LeadingZero => 4,

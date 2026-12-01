@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../mutants/Erigon/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "erigon"
+obj_file = "Generated/ErigonObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.Erigon"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/header.rs"]
+title = "Erigon-class mutant: decode_exact accepts trailing bytes"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_exact_u64"]

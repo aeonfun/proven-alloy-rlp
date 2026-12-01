@@ -1,0 +1,6 @@
+.lake/
+Implementation/target/
+Implementation/build/
+Generated/.rustExports*
+Mutants/*/Generated/.rustExports*
+pilot/**/.rustExports*

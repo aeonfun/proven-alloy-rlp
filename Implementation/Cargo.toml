@@ -1,0 +1,23 @@
+[package]
+name = "alloy-rlp-verified"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+alloy-rlp = { path = "../../../../../alloy-rlp/crates/rlp", default-features = false }
+
+[features]
+fixed-size = ["alloy-rlp/arrayvec"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+
+[workspace]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(header_only)', 'cfg(tier_b)', 'cfg(tier_c)', 'cfg(tier_c_heap)'] }

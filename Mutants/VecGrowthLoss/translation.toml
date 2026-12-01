@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/VecGrowthLoss/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "vecGrowthLoss"
+obj_file = "Generated/VecGrowthLossObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.VecGrowthLoss"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "src/tier_c_heap.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/header.rs"]
+title = "Mutation: pop old element to avoid growth at full Vec capacity"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_append_u64"]

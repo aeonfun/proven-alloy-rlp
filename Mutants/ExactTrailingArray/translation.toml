@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/ExactTrailingArray/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "exactTrailingArray"
+obj_file = "Generated/ExactTrailingArrayObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.ExactTrailingArray"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Exact array decoder accidentally uses prefix-decoding mode"
+
+[placed]
+placed_only = true
+exports = ["rlp_decode_exact_array32"]

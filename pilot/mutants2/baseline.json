@@ -1,0 +1,21 @@
+{
+  "upstream_commit": "09b1e5b59e04ef9b4a33be6a081a98c9f6078c42",
+  "upstream": {
+    "Cargo.toml": "9f61ac1a0b286e784928ab0588e8d63170f54b4a2993be5d08fe82390ae030af",
+    "crates/rlp/Cargo.toml": "17317ecfb05a682df800efd9a9d29842fae7725a43b00f3e9f6d5a400579cfc7",
+    "crates/rlp/src/lib.rs": "c263bbd0ed394842227a6a7edd21a48cafa842697c19d22f2646515921438480",
+    "crates/rlp/src/header.rs": "9f71d6c0030016029d69bc7735c245f669c78f23971cc74b95b15ae062b15c8a",
+    "crates/rlp/src/decode.rs": "54c013c470d3829b612e17b9546eb8c00588af09adecdd10029b0fc320f463e3",
+    "crates/rlp/src/encode.rs": "5c0f7d00f3d65ec0b90c935aa94e14a693a912c90c9684f95f5c3c03d3e59b4f",
+    "crates/rlp/src/error.rs": "3d52496ddcf00e51b17819332c260e088676f5d90076c6b191ac981dbf8596aa"
+  },
+  "package": {
+    "Implementation/src/lib.rs": "54294d77b0f3c209c46196a83cc808139fbf41b47c2470f3d82f7bd8f660f603",
+    "Implementation/src/tier_b.rs": "c1d9158d0fdb7978442c7e1ae8908cc31fd6cf490c3c01330f63fbfde8fad2c8",
+    "Implementation/src/tier_c_heap.rs": "d751074f6be27eb3940ebb4eab2a486fbe8f96c7f6d902223a78c5e3db45bbfd",
+    "Implementation/build-memory.sh": "4fee80af3d749286e829be387a0893c9adb5b709bc767e28d8aef6cef138aa8b",
+    "pilot/mutants/Erigon/Implementation/Cargo.toml": "3158affea23ec1bfcc4305d7ff6296a38f22550492c2566b88283b751580803d",
+    "pilot/mutants/Erigon/Implementation/Cargo.lock": "91a6244b3246f6127e4b4ce7b46de48174dd8ed0707b9a5386a49b5d37ba896e",
+    "pilot/mutants/Erigon/Implementation/rust-toolchain.toml": "5bdec95ed7d2ae7c4b0066bc37b8bcba780c78a745e4a6d4cad85e5c723a3bf5"
+  }
+}

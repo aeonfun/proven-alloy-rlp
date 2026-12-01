@@ -1,0 +1,12 @@
+crate_dir = "../../../../../../../../hunt/mutants2/PayloadConsumed/Implementation"
+crates = ["alloy-rlp-verified"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "payloadConsumed"
+obj_file = "Generated/PayloadConsumedObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.PayloadConsumed"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Payload decoder reports only header bytes as consumed"
+
+[placed]
+placed_only = true
+exports = ["rlp_header_decode_bytes_string"]

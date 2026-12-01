@@ -1,0 +1,13 @@
+crate_dir = "../../../../../../../../hunt/mutants2/HeaderConsumed/Implementation"
+crates = ["alloy-rlp-verified"]
+rustflags = ["--cfg", "header_only"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "headerConsumed"
+obj_file = "Generated/HeaderConsumedObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.HeaderConsumed"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Header consumed count off by one"
+
+[placed]
+placed_only = true
+exports = ["rlp_header_decode"]

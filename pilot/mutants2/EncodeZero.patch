@@ -1,0 +1,5 @@
+--- a/alloy-rlp/crates/rlp/src/encode.rs
++++ b/alloy-rlp/crates/rlp/src/encode.rs
+@@ -186 +186 @@
+-                    out.put_u8(EMPTY_STRING_CODE);
++                    out.put_u8(0);

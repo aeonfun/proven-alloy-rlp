@@ -1,0 +1,14 @@
+crate_dir = "../../../../../../../../hunt/mutants2/EncodeNonminimal/Implementation"
+crates = ["alloy-rlp-verified"]
+build_script = "build-memory.sh"
+c_objects = ["build/musl_memcpy.o"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "encodeNonminimal"
+obj_file = "Generated/EncodeNonminimalObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp.Mutants.EncodeNonminimal"
+hashed_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs", "build-memory.sh", "../alloy-rlp/crates/rlp/src/header.rs", "../alloy-rlp/crates/rlp/src/decode.rs", "../alloy-rlp/crates/rlp/src/encode.rs"]
+title = "Mutation: Encoder uses long header for 55-byte payload"
+
+[placed]
+placed_only = true
+exports = ["rlp_header_encode"]

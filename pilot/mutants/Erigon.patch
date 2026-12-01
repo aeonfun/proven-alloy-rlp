@@ -1,0 +1,16 @@
+diff -ruN '--exclude=target' '--exclude=.git' a/crates/rlp/src/decode.rs b/crates/rlp/src/decode.rs
+--- a/crates/rlp/src/decode.rs	2026-11-17 21:20:42.987962798 +0000
++++ b/crates/rlp/src/decode.rs	2026-11-18 08:34:44.563392716 +0000
+@@ -315,12 +315,6 @@
+     let mut buf = bytes.as_ref();
+     let out = T::decode(&mut buf)?;
+ 
+-    // check if there are any remaining bytes after decoding
+-    if !buf.is_empty() {
+-        // TODO: introduce a new variant TrailingBytes to better distinguish this error
+-        return Err(Error::UnexpectedLength);
+-    }
+-
+     Ok(out)
+ }
+ 

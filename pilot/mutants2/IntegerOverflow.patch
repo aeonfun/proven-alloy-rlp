@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -237 +237 @@
+-    scalar_decoder!(rlp_decode_u64, u64, false, 5);
++    scalar_decoder!(rlp_decode_u64, u128, false, 5);

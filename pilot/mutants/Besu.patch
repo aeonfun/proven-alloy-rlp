@@ -1,0 +1,13 @@
+diff -ruN '--exclude=target' '--exclude=.git' a/crates/rlp/src/header.rs b/crates/rlp/src/header.rs
+--- a/crates/rlp/src/header.rs	2026-11-17 21:20:42.988110292 +0000
++++ b/crates/rlp/src/header.rs	2026-11-18 08:34:44.563604941 +0000
+@@ -27,9 +27,6 @@
+             b @ EMPTY_STRING_CODE..=0xB7 => {
+                 buf.advance(1);
+                 payload_length = (b - EMPTY_STRING_CODE) as usize;
+-                if payload_length == 1 && get_next_byte(buf)? < EMPTY_STRING_CODE {
+-                    return Err(Error::NonCanonicalSingleByte);
+-                }
+             }
+ 
+             b @ (0xB8..=0xBF | 0xF8..=0xFF) => {

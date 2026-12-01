@@ -1,0 +1,5 @@
+--- a/Implementation/src/lib.rs
++++ b/Implementation/src/lib.rs
+@@ -152 +152 @@
+-        decode_payload(buf, len, out, false)
++        decode_payload(buf, len, out, true)

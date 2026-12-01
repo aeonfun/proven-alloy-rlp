@@ -1,0 +1,29 @@
+crates = ["alloy-rlp-verified"]
+rustflags = ["--cfg", "header_only"]
+target = "aarch64-unknown-linux-musl"
+obj_name = "alloyRlpHeader"
+obj_file = "Generated/AlloyRlpHeaderObj.lean"
+namespace_prefix = "CaseStudies.AlloyRlp"
+hashed_inputs = [
+  "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/lib.rs",
+  "../../../../../alloy-rlp/Cargo.toml",
+  "../../../../../alloy-rlp/crates/rlp/Cargo.toml",
+  "../../../../../alloy-rlp/crates/rlp/src/lib.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/header.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/error.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/decode.rs",
+  "../../../../../alloy-rlp/crates/rlp/src/encode.rs",
+]
+title = "alloy-rlp v0.3.17 Header::decode, Rust 1.98.1 AArch64 musl"
+
+[[targets]]
+name = "header_decode"
+title = "Header decode"
+lean_file = "Generated/HeaderDecode.lean"
+sub_namespace = "Generated"
+prog_name = "headerDecode"
+lemma_allowlist = ["rlp_header_decode"]
+
+[placed]
+placed_only = true
+exports = ["rlp_header_decode"]
