@@ -2,7 +2,6 @@
 
 <div align="center">
 
-[![proofs](https://github.com/aeonfun/proven-alloy-rlp/actions/workflows/proofs.yml/badge.svg)](https://github.com/aeonfun/proven-alloy-rlp/actions/workflows/proofs.yml)
 [![theorems](https://img.shields.io/badge/theorems-357%2F357%20clean-F4EFE1?style=flat-square&labelColor=0d0c0a)](#audit-results)
 [![mutants](https://img.shields.io/badge/mutants-298%2F298%20killed-F4EFE1?style=flat-square&labelColor=0d0c0a)](#defense-in-depth)
 [![allocator](https://img.shields.io/badge/allocator%20assumptions-0-F4EFE1?style=flat-square&labelColor=0d0c0a)](#what-is-proved)
@@ -115,7 +114,7 @@ lake -d CaseStudies/AlloyRlp build
 ./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
 ```
 
-The default build is proof-only for this package: it checks the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports and never re-exports `alloy-rlp` (no Zig, no `alloy-rlp` checkout, no mutant workspaces). The same two commands run in CI on every push ([`.github/workflows/proofs.yml`](.github/workflows/proofs.yml)).
+The default build is proof-only for this package: it checks the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports and never re-exports `alloy-rlp` (no Zig, no `alloy-rlp` checkout, no mutant workspaces).
 
 ### Regenerate the exports (optional)
 
@@ -156,7 +155,6 @@ Mutants/          24 compiled bug mutants and 298 kernel-checked spec-violation 
 Testing/          contract shape checks, aliasing/boundary witnesses, and native ARM64 ISA test adapter
 mutation-campaign/ mutant source patches, wrapper crates, and reproduction scripts (`mutants/`, `mutants2/`)
 scripts/          carried-placement mirroring helper
-.github/          CI: proof-only build + strict axiom audit
 ```
 
 ---
