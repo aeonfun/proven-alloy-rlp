@@ -95,7 +95,13 @@ Key scope limits:
 
 ## Verify it yourself
 
-You can re-typecheck every proof and run DeepMind's strict axiom and trust-closure audit locally against the committed machine-code exports. You only need [elan](https://github.com/leanprover/elan) (it installs the pinned Lean `v4.34.0` toolchain on first build); no Rust or Zig toolchain is required.
+You can re-typecheck every proof and run DeepMind's strict axiom and trust-closure audit locally against the committed machine-code exports. You need [elan](https://github.com/leanprover/elan) (it installs the pinned Lean `v4.34.0` toolchain on first build), plus what DeepMind's engine needs to generate its own verified base libraries (musl, `mallocng`, Rust std): Rust 1.98.1 and `ld.lld`. Plan for 32 GB of RAM or more.
+
+```sh
+rustup toolchain install 1.98.1 --profile minimal \
+  --target aarch64-unknown-linux-musl,aarch64-unknown-linux-gnu --component rust-src,llvm-tools
+sudo apt install lld   # or your platform's LLVM linker
+```
 
 ```sh
 git clone https://github.com/google-deepmind/code-verification.git
@@ -109,11 +115,11 @@ lake -d CaseStudies/AlloyRlp build
 ./scripts/axiom-audit --strict --batch CaseStudies.AlloyRlp.Theorems CaseStudies.AlloyRlp.Mutants
 ```
 
-The default build is proof-only: it checks the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports and never runs the exporter. The same two commands run in CI on every push ([`.github/workflows/proofs.yml`](.github/workflows/proofs.yml)).
+The default build is proof-only for this package: it checks the committed `Generated/*.{lean,bin}` and `Mutants/*/Generated/*.{lean,bin}` exports and never re-exports `alloy-rlp` (no Zig, no `alloy-rlp` checkout, no mutant workspaces). The same two commands run in CI on every push ([`.github/workflows/proofs.yml`](.github/workflows/proofs.yml)).
 
 ### Regenerate the exports (optional)
 
-To rebuild the machine code from source instead, set `ALLOY_RLP_REGENERATE=true`. This needs Rust 1.98.1 with the `aarch64-unknown-linux-musl` target, Zig 0.16.0 (musl `mallocng` export), `ld.lld` from the Rust toolchain, and the AArch64 binutils (`aarch64-linux-gnu-nm`, `aarch64-linux-gnu-ar`). Paths are relative, so the external sources must sit next to the `code-verification` checkout:
+To rebuild this package's machine code from source instead, set `ALLOY_RLP_REGENERATE=true`. On top of the toolchain above this needs Zig 0.16.0 (musl `mallocng` export), `ld.lld` from the Rust toolchain, and the AArch64 binutils (`aarch64-linux-gnu-nm`, `aarch64-linux-gnu-ar`). Paths are relative, so the external sources must sit next to the `code-verification` checkout:
 
 ```text
 workspace/

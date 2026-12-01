@@ -49,6 +49,20 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      # DeepMind's VerifiedLibraries (musl, mallocng, Rust std) are generated from
+      # Rust/C at build time; their scripts pin Rust 1.98.1 byte for byte.
+      - name: Install Rust 1.98.1 and ld.lld
+        run: |
+          if ! command -v rustup >/dev/null; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install 1.98.1 --profile minimal \
+            --target aarch64-unknown-linux-musl,aarch64-unknown-linux-gnu \
+            --component rust-src,llvm-tools
+          sudo apt-get update -qq && sudo apt-get install -y -qq lld
+
       - name: Restore Lake build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
