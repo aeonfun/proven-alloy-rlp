@@ -1,4 +1,18 @@
-# proven-alloy-rlp
+<p align="center">
+  <img src="docs/assets/readme-hero.jpg" alt="proven-alloy-rlp - Machine-checked proofs for Ethereum RLP. 357 theorems, 24 mutants killed, 0 assumptions." width="100%" />
+</p>
+
+<p align="center">
+  <strong>Star us&nbsp;❤️&nbsp;→</strong>&nbsp;&nbsp;
+  <a href="https://github.com/aeonfun/proven-alloy-rlp/stargazers"><img src="docs/assets/btn-star.svg" alt="Star proven-alloy-rlp on GitHub" height="34" align="absmiddle"></a>&nbsp;&nbsp;
+  <a href="https://x.com/aeonframework"><img src="docs/assets/btn-x.svg" alt="@aeonframework on X" height="34" align="absmiddle"></a>&nbsp;&nbsp;
+  <a href="https://bankr.bot/discover/0xbf8e8f0e8866a7052f948c16508644347c57aba3"><img src="docs/assets/btn-bankr.svg" alt="$AEON on Bankr" height="34" align="absmiddle"></a>
+</p>
+
+<p align="center">
+  <strong>The compiled machine code of alloy-rlp, proved correct for every input.</strong><br/>
+  Lean 4 proofs over real AArch64 bytes: matches the Ethereum RLP spec, memory-safe, no allocator assumptions left.
+</p>
 
 <div align="center">
 
