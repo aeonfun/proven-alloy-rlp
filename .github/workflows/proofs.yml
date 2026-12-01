@@ -23,7 +23,7 @@ env:
 jobs:
   check:
     # Blacksmith in this org; forks fall back to GitHub-hosted runners.
-    runs-on: ${{ github.repository_owner == 'aeonfun' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ github.repository_owner == 'aeonfun' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 360
     defaults:
       run:
@@ -42,6 +42,14 @@ jobs:
         with:
           path: code-verification/arm64-semantics/CaseStudies/AlloyRlp
           persist-credentials: false
+
+      # Headroom for peak Lean memory: a 16 GB swap file plus a memory report.
+      - name: Add swap
+        working-directory: .
+        run: |
+          sudo fallocate -l 16G /swapfile-proofs && sudo chmod 600 /swapfile-proofs
+          sudo mkswap /swapfile-proofs >/dev/null && sudo swapon /swapfile-proofs
+          free -g
 
       - name: Install elan
         run: |
