@@ -73,7 +73,7 @@ A machine-checked proof is only as trustworthy as its specification and CPU mode
 | Check | What was tested | Result |
 |---|---|---|
 | **Non-vacuity** ([`Theorems/NonVacuity*.lean`](Theorems/NonVacuity.lean)) | Concrete satisfying input, memory, and real `mallocngIface` witnesses for every authored public theorem | **85/85** non-vacuous |
-| **Compiled mutants** ([`Mutants/`](Mutants/), [`pilot/mutants2/`](pilot/mutants2/)) | 24 real bug classes (Erigon trailing bytes, Besu `0x81`, leading zeros, length wrap, integer overflow, list/string confusion, non-minimal encoders, lost `Vec` element, etc.) compiled to ARM64 | **24/24** provably violate the spec (298 theorems) |
+| **Compiled mutants** ([`Mutants/`](Mutants/), [`mutation-campaign/mutants2/`](mutation-campaign/mutants2/)) | 24 real bug classes (Erigon trailing bytes, Besu `0x81`, leading zeros, length wrap, integer overflow, list/string confusion, non-minimal encoders, lost `Vec` element, etc.) compiled to ARM64 | **24/24** provably violate the spec (298 theorems) |
 | **Cross-library fuzzing** | 61,140 decode inputs and 110,343 encode requests across 39 exports against our Lean spec models, `go-ethereum` v1.17.10, and `pyrlp` 5.0.0, plus **1.08 billion** coverage-guided ASan runs | **0** spec disagreements, **0** crashes, **0** accept/reject diffs |
 | **ARM64 model vs real silicon** ([`Testing/NativeIsa*.lean`](Testing/NativeIsa.lean)) | **2.46 million** random CPU states across all 4,233 distinct ARM64 instructions executed by the binaries (including the allocator) on native ARM64 hardware | **0** mismatches (only alignment-fault checks where the Lean model is stricter than hardware) |
 | **Spec reviews & strengthening** | Independent spec reviews + machine-checked "new implies old" lemmas ([`Theorems/SpecStrengthening*.lean`](Theorems/SpecStrengtheningTierB.lean)) | No spec contradicts RLP or `alloy-rlp`; all tightening changes verified monotonic |
@@ -120,14 +120,14 @@ workspace/
   code-verification/              google-deepmind/code-verification @ b0f729a
     arm64-semantics/CaseStudies/AlloyRlp/   this repo
   alloy-rlp/                      alloy-rs/rlp @ v0.3.17 (09b1e5b)
-  mutants/{Erigon,Besu}/          pilot/mutants/<Name>/Implementation + alloy-rlp with <Name>.patch applied
-  mutants2/                       written by pilot/mutants2/prepare.py (22 more mutants)
+  mutants/{Erigon,Besu}/          mutation-campaign/mutants/<Name>/Implementation + alloy-rlp with <Name>.patch applied
+  mutants2/                       written by mutation-campaign/mutants2/prepare.py (22 more mutants)
 ```
 
 ```sh
 git clone --branch v0.3.17 https://github.com/alloy-rs/rlp.git alloy-rlp
 cd code-verification/arm64-semantics/CaseStudies/AlloyRlp
-python3 pilot/mutants2/prepare.py      # checks baseline hashes, then writes ../../../../mutants2
+python3 mutation-campaign/mutants2/prepare.py      # checks baseline hashes, then writes ../../../../mutants2
 ALLOY_RLP_REGENERATE=true lake build
 ```
 
@@ -148,7 +148,7 @@ Implementation/   Rust C-ABI wrapper crate over alloy-rlp v0.3.17 + native AArch
 Generated/        compiled AArch64 machine code exported to Lean by `rust-obj2lean` (5 build views)
 Mutants/          24 compiled bug mutants and 298 kernel-checked spec-violation proofs
 Testing/          contract shape checks, aliasing/boundary witnesses, and native ARM64 ISA test adapter
-pilot/            mutant source patches, wrapper crates, and reproduction scripts (`mutants/`, `mutants2/`)
+mutation-campaign/ mutant source patches, wrapper crates, and reproduction scripts (`mutants/`, `mutants2/`)
 scripts/          carried-placement mirroring helper
 .github/          CI: proof-only build + strict axiom audit
 ```

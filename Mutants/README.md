@@ -6,12 +6,12 @@ that live outside this package, in `mutants/` next to the `code-verification`
 checkout (see "Regenerate the exports" in the top-level README):
 
 * `mutants/Erigon/alloy-rlp`: only the residual-byte rejection in `decode_exact`
-  was deleted from `crates/rlp/src/decode.rs` ([`Erigon.patch`](../pilot/mutants/Erigon.patch)).
+  was deleted from `crates/rlp/src/decode.rs` ([`Erigon.patch`](../mutation-campaign/mutants/Erigon.patch)).
 * `mutants/Besu/alloy-rlp`: only the explicit-low-single-byte rejection was
-  deleted from `Header::decode` in `crates/rlp/src/header.rs` ([`Besu.patch`](../pilot/mutants/Besu.patch)).
+  deleted from `Header::decode` in `crates/rlp/src/header.rs` ([`Besu.patch`](../mutation-campaign/mutants/Besu.patch)).
 
 Each sibling `Implementation/` is a copy of the original wrapper
-([`pilot/mutants/<Name>/Implementation`](../pilot/mutants)). Its Rust
+([`mutation-campaign/mutants/<Name>/Implementation`](../mutation-campaign/mutants)). Its Rust
 sources are byte-identical; only the manifest's dependency path differs.
 The exporter uses pinned Rust 1.98.1, AArch64 musl, and the original deterministic
 code-generation flags. Besu retains the original `header_only` build mode.
@@ -72,7 +72,7 @@ flags and, for Besu, `--cfg header_only`.
 
 Twenty-two additional independently compiled mutants are killed by kernel-checked
 machine-code witnesses. Their source patches, baseline SHA-256 hashes, preparation
-scripts and native regression fixtures are in [`pilot/mutants2`](../pilot/mutants2).
+scripts and native regression fixtures are in [`mutation-campaign/mutants2`](../mutation-campaign/mutants2).
 No mutant survived these witnesses;
 this is a targeted mutation campaign, not an exhaustive claim about possible bugs.
 
@@ -137,10 +137,10 @@ From this package directory, with the pinned `alloy-rlp` checkout next to
 `mutants2/` next to it):
 
 ```sh
-python3 pilot/mutants2/prepare.py
-python3 pilot/mutants2/run.py export
-python3 pilot/mutants2/run.py check
-python3 pilot/mutants2/run.py test
+python3 mutation-campaign/mutants2/prepare.py
+python3 mutation-campaign/mutants2/run.py export
+python3 mutation-campaign/mutants2/run.py check
+python3 mutation-campaign/mutants2/run.py test
 ulimit -S -s 524288
 lake build
 ../../scripts/axiom-audit --strict --batch \
@@ -148,7 +148,7 @@ lake build
 ```
 
 The preparation script verifies all baseline source hashes before creating copies,
-and writes relative `crate_dir` paths plus `pilot/mutants2/work-root.txt`. It preserves
+and writes relative `crate_dir` paths plus `mutation-campaign/mutants2/work-root.txt`. It preserves
 existing progress statuses. Re-run it with `--package` when invoking from elsewhere.
 `run.py` accepts `--only <names...>`, `--jobs`, and `--logs`. It checks the exporter
 byte-for-byte and runs two native AArch64-musl tests per mutant with the same

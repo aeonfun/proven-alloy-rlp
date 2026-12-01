@@ -12,7 +12,7 @@ parser.add_argument('--only', nargs='*')
 a = parser.parse_args()
 P = a.package.resolve()
 a.logs.mkdir(parents=True, exist_ok=True)
-names = sorted(p.stem for p in (P/'pilot/mutants2').glob('*.patch'))
+names = sorted(p.stem for p in (P/'mutation-campaign/mutants2').glob('*.patch'))
 if a.only:
     unknown = set(a.only) - set(names)
     if unknown:

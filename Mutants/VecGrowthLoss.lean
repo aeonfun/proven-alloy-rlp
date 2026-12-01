@@ -13,7 +13,7 @@ open Arm64 Arm64.Obj ProofLib ProofLib.Disproof
 set_option maxHeartbeats 10000000
 set_option maxRecDepth 200000
 
-/-- Drop an existing element when a full Vec should grow. See the isolated source patch in `pilot/mutants2`. -/
+/-- Drop an existing element when a full Vec should grow. See the isolated source patch in `mutation-campaign/mutants2`. -/
 def placement : Placement :=
   { base := 0x10000, ρ := fun name =>
       if name == "alloy_rlp_verified:.rodata.rlp_decode_append_u64" then 0x80000 else

@@ -206,7 +206,7 @@ target rustExports pkg : Array FilePath := Job.async do
   addTrace outTrace
   let mut allFiles := outFiles
   let additionalWorkRoot :=
-    (← IO.FS.readFile (pkg.dir / "pilot" / "mutants2" / "work-root.txt")).trimAscii.toString
+    (← IO.FS.readFile (pkg.dir / "mutation-campaign" / "mutants2" / "work-root.txt")).trimAscii.toString
   for name in #["Erigon", "Besu"] ++ additionalMutantNames do
     let dir := pkg.dir / "Mutants" / name
     let specs := if additionalMutantNames.contains name then

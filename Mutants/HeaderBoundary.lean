@@ -12,7 +12,7 @@ open Arm64 Arm64.Obj ProofLib ProofLib.Disproof
 set_option maxHeartbeats 10000000
 set_option maxRecDepth 200000
 
-/-- Reject valid long-form size at 56-byte boundary. See the isolated source patch in `pilot/mutants2`. -/
+/-- Reject valid long-form size at 56-byte boundary. See the isolated source patch in `mutation-campaign/mutants2`. -/
 def placement : Placement :=
   { base := 0x10000, ρ := fun _ => 0xa0000 }
 def program : Program := headerBoundaryLib.program placement

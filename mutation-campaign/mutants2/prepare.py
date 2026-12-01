@@ -44,7 +44,7 @@ for c in cases:
  n=c['name']; root=W/n; crate=root/'Implementation'; (crate/'src').mkdir(parents=True,exist_ok=True)
  shutil.copytree(U,root/'alloy-rlp',ignore=shutil.ignore_patterns('.git','target'),dirs_exist_ok=True)
  for f in ['Cargo.toml','Cargo.lock','rust-toolchain.toml']:
-  shutil.copyfile(P/'pilot/mutants/Erigon/Implementation'/f,crate/f)
+  shutil.copyfile(P/'mutation-campaign/mutants/Erigon/Implementation'/f,crate/f)
  (crate/'src/lib.rs').write_text(lib)
  # The inactive modules must still be present for rustc source discovery.
  for src in (P/'Implementation/src').glob('*.rs'):
@@ -54,7 +54,7 @@ for c in cases:
   path=root/f; s=path.read_text();assert old in s,(n,f,old)
   t=s.replace(old,new,1);path.write_text(t)
   diffs.extend(difflib.unified_diff(s.splitlines(True),t.splitlines(True),fromfile='a/'+f,tofile='b/'+f,n=0))
- (P/'pilot/mutants2'/f'{n}.patch').write_text(''.join(diffs))
+ (P/'mutation-campaign/mutants2'/f'{n}.patch').write_text(''.join(diffs))
  out=P/'Mutants'/n;out.mkdir(exist_ok=True)
  cfg=f'''crate_dir = {json.dumps(os.path.relpath(crate,out))}
 crates = ["alloy-rlp-verified"]
@@ -83,5 +83,5 @@ for c in cases:
  progress.setdefault(c['name'], {'mutant':'open', 'input_hex':bytes(c['input']).hex(), 'note':c['note']})
 progress.setdefault('VecGrowthLoss', {'mutant':'open', 'input_hex':'c101', 'note':'At full capacity, pop an old element instead of growing the Vec; old=[7], capacity=1'})
 progress_path.write_text(json.dumps(progress,indent=2)+'\n')
-(P/'pilot/mutants2/work-root.txt').write_text(os.path.relpath(W,P)+'\n')
+(P/'mutation-campaign/mutants2/work-root.txt').write_text(os.path.relpath(W,P)+'\n')
 print(f'Prepared {len(cases)+1} mutants in {W}')
